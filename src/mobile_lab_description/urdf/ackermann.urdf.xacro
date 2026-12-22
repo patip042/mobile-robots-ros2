@@ -1,0 +1,561 @@
+<?xml version="1.0"?>
+
+<robot name="mobile_lab_ackermann"
+       xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Parametry geometryczne i fizyczne -->
+  <xacro:property name="wheel_radius" value="0.033"/>
+  <xacro:property name="wheel_width" value="0.024"/>
+
+  <xacro:property name="front_x" value="0.1071"/>
+  <xacro:property name="rear_x" value="-0.0800"/>
+
+  <xacro:property name="front_track" value="0.3265"/>
+  <xacro:property name="rear_track" value="0.2880"/>
+
+  <xacro:property name="body_length" value="0.250"/>
+  <xacro:property name="body_width" value="0.280"/>
+  <xacro:property name="body_height" value="0.060"/>
+
+  <xacro:property name="body_mass" value="5.0"/>
+  <xacro:property name="wheel_mass" value="0.4"/>
+  <xacro:property name="steering_mass" value="0.1"/>
+
+  <!-- Materiały -->
+
+  <material name="wheel_black">
+    <color rgba="0.03 0.03 0.03 1.0"/>
+  </material>
+
+  <material name="battery_green">
+    <color rgba="0.05 0.65 0.12 1.0"/>
+  </material>
+
+  <!-- Układ odniesienia na poziomie podłoża -->
+  <link name="base_footprint"/>
+  <xacro:property name="overall_height" value="0.2217"/>
+  <xacro:property name="szerokosc_podstawy_s3" value="0.242"/>
+
+  <material name="grafit_plyt_s3">
+    <color rgba="0.18 0.20 0.22 1"/>
+  </material>
+  <material name="srebro_s3">
+    <color rgba="0.64 0.64 0.64 1"/>
+  </material>
+
+  <xacro:macro name="plyta_wiz_s3" params="nazwa wysokosc">
+    <link name="${nazwa}_link">
+      <visual>
+        <geometry>
+          <mesh filename="file://$(find mobile_lab_description)/meshes/s5/plyta_obrys.stl"
+                scale="${body_length} ${szerokosc_podstawy_s3} 0.006"/>
+        </geometry>
+        <material name="grafit_plyt_s3"/>
+      </visual>
+    </link>
+    <joint name="${nazwa}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${nazwa}_link"/>
+      <origin xyz="0 0 ${wysokosc}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:plyta_wiz_s3 nazwa="dolna_plyta_s3" wysokosc="0.003"/>
+  <!-- Środkowa płyta  -->
+  <xacro:property name="poziom_srodkowy_s3"
+                  value="${(overall_height - 0.032) / 2}"/>
+
+  <xacro:plyta_wiz_s3 nazwa="srodkowa_plyta_s3" wysokosc="${poziom_srodkowy_s3}"/>
+
+  <xacro:macro name="slupek_wiz_s3" params="numer x y">
+    <link name="slupek_s3_${numer}_link">
+      <visual>
+        <geometry>
+          <cylinder radius="0.006" length="${poziom_srodkowy_s3 - 0.009}"/>
+        </geometry>
+        <material name="srebro_s3"/>
+      </visual>
+    </link>
+    <joint name="slupek_s3_${numer}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="slupek_s3_${numer}_link"/>
+      <origin xyz="${x} ${y} ${(poziom_srodkowy_s3 + 0.003) / 2}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:slupek_wiz_s3 numer="1" x="${0.36 * body_length}" y="${0.42 * szerokosc_podstawy_s3}"/>
+  <xacro:slupek_wiz_s3 numer="2" x="${-0.36 * body_length}" y="${0.42 * szerokosc_podstawy_s3}"/>
+  <xacro:slupek_wiz_s3 numer="3" x="${-0.36 * body_length}" y="${-0.42 * szerokosc_podstawy_s3}"/>
+  <xacro:slupek_wiz_s3 numer="4" x="${0.36 * body_length}" y="${-0.42 * szerokosc_podstawy_s3}"/>
+
+  <xacro:property name="spod_lidaru_s3" value="${overall_height - 0.032}"/>
+  <xacro:property name="spod_polki_s3" value="${spod_lidaru_s3 - 0.006}"/>
+  <xacro:property name="wysokosc_wspornika_s3" value="${spod_polki_s3 - poziom_srodkowy_s3 - 0.003}"/>
+
+  <xacro:macro name="detal_gory_s3" params="nazwa x y z material *geometria">
+    <link name="${nazwa}_link">
+      <visual>
+        <geometry>
+          <xacro:insert_block name="geometria"/>
+        </geometry>
+        <material name="${material}"/>
+      </visual>
+    </link>
+    <joint name="${nazwa}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${nazwa}_link"/>
+      <origin xyz="${x} ${y} ${z}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="wspornik_gory_s3" params="numer x y">
+    <xacro:detal_gory_s3 nazwa="wspornik_gory_s3_${numer}" x="${x}" y="${y}"
+                         z="${spod_polki_s3 - wysokosc_wspornika_s3 / 2}" material="srebro_s3">
+      <cylinder radius="0.006" length="${wysokosc_wspornika_s3}"/>
+    </xacro:detal_gory_s3>
+  </xacro:macro>
+
+  <xacro:wspornik_gory_s3 numer="1" x="${0.42 * body_length}" y="${0.20 * body_width}"/>
+  <xacro:wspornik_gory_s3 numer="2" x="${-0.42 * body_length}" y="${0.20 * body_width}"/>
+  <xacro:wspornik_gory_s3 numer="3" x="${-0.42 * body_length}" y="${-0.20 * body_width}"/>
+  <xacro:wspornik_gory_s3 numer="4" x="${0.42 * body_length}" y="${-0.20 * body_width}"/>
+
+  <xacro:detal_gory_s3 nazwa="polka_lidaru_s3" x="0" y="0"
+                        z="${spod_polki_s3 + 0.003}" material="grafit_plyt_s3">
+    <mesh filename="file://$(find mobile_lab_description)/meshes/s5/plyta_gorna_obrys.stl"
+          scale="${body_length} ${0.54 * body_width} 0.006"/>
+  </xacro:detal_gory_s3>
+
+  <link name="biala_podstawka_lidaru_s3_link">
+    <visual>
+      <origin rpy="0 0 ${pi}"/>
+      <geometry>
+        <mesh filename="file://$(find mobile_lab_description)/meshes/s5/podstawka_lidaru.stl"/>
+      </geometry>
+      <material name="srebro_s3"/>
+    </visual>
+  </link>
+  <joint name="biala_podstawka_lidaru_s3_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="biala_podstawka_lidaru_s3_link"/>
+    <origin xyz="0 0 ${spod_lidaru_s3}"/>
+  </joint>
+
+  <xacro:detal_gory_s3 nazwa="korpus_lidaru_s3" x="0" y="0"
+                        z="${spod_lidaru_s3 + 0.013}" material="srebro_s3">
+    <cylinder radius="0.034" length="0.026"/>
+  </xacro:detal_gory_s3>
+
+  <xacro:detal_gory_s3 nazwa="pokrywa_lidaru_s3" x="0" y="0"
+                        z="${overall_height - 0.003}" material="grafit_plyt_s3">
+    <cylinder radius="0.027" length="0.006"/>
+  </xacro:detal_gory_s3>
+
+  <xacro:macro name="piasta_s3" params="nazwa strona dlugosc">
+    <link name="${nazwa}_piasta_s3_link">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="0.012" length="${dlugosc}"/></geometry>
+        <material name="srebro_s3"/>
+      </visual>
+    </link>
+    <joint name="${nazwa}_piasta_s3_joint" type="fixed">
+      <parent link="${nazwa}_wheel_link"/>
+      <child link="${nazwa}_piasta_s3_link"/>
+      <origin xyz="0 ${-strona * (wheel_width / 2 + dlugosc / 2 - 0.002)} 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Korpus robota -->
+  <link name="base_link">
+    <collision>
+      <origin xyz="0 0 ${body_height / 2}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${szerokosc_podstawy_s3} ${body_height}"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 ${body_height / 2}" rpy="0 0 0"/>
+      <mass value="${body_mass}"/>
+      <inertia
+        ixx="${body_mass * (body_width * body_width
+             + body_height * body_height) / 12.0}"
+        ixy="0"
+        ixz="0"
+        iyy="${body_mass * (body_length * body_length
+             + body_height * body_height) / 12.0}"
+        iyz="0"
+        izz="${body_mass * (body_length * body_length
+             + body_width * body_width) / 12.0}"/>
+    </inertial>
+  </link>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Bateria między tylnymi kołami -->
+  <link name="battery_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 ${pi / 2} 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.100"/>
+      </geometry>
+      <material name="battery_green"/>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0" rpy="0 ${pi / 2} 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.100"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <mass value="0.2"/>
+      <inertia
+        ixx="0.00018287"
+        ixy="0"
+        ixz="0"
+        iyy="0.00003240"
+        iyz="0"
+        izz="0.00018287"/>
+    </inertial>
+  </link>
+
+  <joint name="battery_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="battery_link"/>
+    <origin xyz="${-0.25 * body_length} 0 0.024" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Koło napędowe -->
+  <xacro:macro name="drive_wheel"
+               params="name parent x y">
+
+    <link name="${name}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}"
+                    length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}"
+                    length="${wheel_width}"/>
+        </geometry>
+      </collision>
+
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia
+          ixx="${wheel_mass *
+               (3 * wheel_radius * wheel_radius
+               + wheel_width * wheel_width) / 12.0}"
+          ixy="0"
+          ixz="0"
+          iyy="${wheel_mass * wheel_radius * wheel_radius / 2.0}"
+          iyz="0"
+          izz="${wheel_mass *
+               (3 * wheel_radius * wheel_radius
+               + wheel_width * wheel_width) / 12.0}"/>
+      </inertial>
+    </link>
+
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="${parent}"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="${x} ${y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+
+    <!-- Tarcie koła względem podłoża -->
+    <gazebo reference="${name}_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <fdir1>1 0 0</fdir1>
+    </gazebo>
+
+  </xacro:macro>
+
+  <!-- Zwrotnica przedniego koła -->
+  <material name="grafit_mocowania_s3">
+    <color rgba="0.14 0.15 0.17 1"/>
+  </material>
+
+  <xacro:property name="spod_platformy_s3"
+                  value="${poziom_srodkowy_s3 - 0.003}"/>
+
+  <xacro:property name="wysokosc_serwa_s3"
+                  value="0.026"/>
+
+  <xacro:macro name="steered_wheel"
+               params="side position">
+
+    <link name="front_${side}_steering_link">
+      <!-- Zewnętrzny uchwyt koła -->
+      <visual name="front_${side}_jarzmo_s3">
+        <origin xyz="0 ${position * 0.022} 0.016"/>
+        <geometry>
+          <box size="0.026 0.010 0.048"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+
+      <!-- Połączenie uchwytu z osią koła -->
+      <visual name="front_${side}_os_mocowania_s3">
+        <origin xyz="0 ${position * 0.0145} 0"
+                rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="0.006" length="0.005"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+
+      <!-- Poprzeczka ponad kolem -->
+      <visual name="front_${side}_poprzeczka_jarzma_s3">
+        <origin xyz="0 ${position * 0.010} 0.040"/>
+        <geometry>
+          <box size="0.022 0.034 0.008"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+
+      <!-- Sworzeń prowadzący do obudowy serwa -->
+      <visual name="front_${side}_sworzen_laczacy_s3">
+        <origin xyz="0 0 ${(0.044 + spod_platformy_s3 - wysokosc_serwa_s3) / 2}"/>
+        <geometry>
+          <cylinder radius="0.009"
+              length="${spod_platformy_s3 - wysokosc_serwa_s3 - 0.044}"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+
+      <collision>
+        <geometry>
+          <box size="0.026 0.026 0.026"/>
+        </geometry>
+      </collision>
+
+      <inertial>
+        <mass value="${steering_mass}"/>
+        <inertia
+          ixx="0.00001"
+          ixy="0"
+          ixz="0"
+          iyy="0.00001"
+          iyz="0"
+          izz="0.00001"/>
+      </inertial>
+    </link>
+
+    <joint name="front_${side}_steering_joint"
+           type="revolute">
+      <parent link="base_link"/>
+      <child link="front_${side}_steering_link"/>
+
+      <origin
+        xyz="${front_x}
+             ${position * front_track / 2}
+             0"
+        rpy="0 0 0"/>
+
+      <axis xyz="0 0 1"/>
+
+      <limit
+        lower="-1.58"
+        upper="1.58"
+        effort="20.0"
+        velocity="2.0"/>
+
+      <dynamics damping="0.2" friction="0.1"/>
+    </joint>
+
+    <!-- Nieruchoma obudowa pod środkową platformą -->
+    <link name="front_${side}_wspornik_s3_link">
+      <visual name="front_${side}_ramie_s3">
+        <origin xyz="0 ${-position * 0.022} -0.013"/>
+        <geometry>
+          <box size="0.020 0.076 0.026"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+
+      <!-- Zewnętrzna obudowa napędu skrętu -->
+      <visual name="front_${side}_obudowa_zewnetrzna_s3">
+        <origin xyz="0 0 -0.013"/>
+        <geometry>
+          <cylinder radius="0.013" length="0.026"/>
+        </geometry>
+        <material name="grafit_mocowania_s3"/>
+      </visual>
+    </link>
+
+    <joint name="front_${side}_wspornik_s3_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="front_${side}_wspornik_s3_link"/>
+      <origin xyz="${front_x} ${position * front_track / 2} ${spod_platformy_s3}"/>
+    </joint>
+
+    <xacro:drive_wheel
+      name="front_${side}"
+      parent="front_${side}_steering_link"
+      x="0"
+      y="0"/>
+
+  </xacro:macro>
+
+  <!-- Koła przednie skrętne -->
+  <xacro:steered_wheel side="left" position="1"/>
+  <xacro:steered_wheel side="right" position="-1"/>
+
+  <!-- Koła tylne nieskrętne -->
+  <xacro:drive_wheel
+    name="rear_left"
+    parent="base_link"
+    x="${rear_x}"
+    y="${rear_track / 2}"/>
+
+  <xacro:drive_wheel
+    name="rear_right"
+    parent="base_link"
+    x="${rear_x}"
+    y="${-rear_track / 2}"/>
+
+  <xacro:piasta_s3 nazwa="rear_left" strona="1" dlugosc="0.013"/>
+  <xacro:piasta_s3 nazwa="rear_right" strona="-1" dlugosc="0.013"/>
+
+  <!-- Położenie referencyjne z Gazebo -->
+  <gazebo>
+    <plugin
+      filename="gz-sim-odometry-publisher-system"
+      name="gz::sim::systems::OdometryPublisher">
+
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <dimensions>2</dimensions>
+
+    </plugin>
+  </gazebo>
+
+  <!-- Interfejsy napędu i skrętu -->
+
+  <ros2_control name="AckermannGazeboSimSystem" type="system">
+
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <joint name="front_left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-7.88</param>
+        <param name="max">7.88</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-7.88</param>
+        <param name="max">7.88</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-7.88</param>
+        <param name="max">7.88</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="front_right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-7.88</param>
+        <param name="max">7.88</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- Zwrotnica koła 1 -->
+    <joint name="front_left_steering_joint">
+      <command_interface name="position">
+        <param name="min">-1.58</param>
+        <param name="max">1.58</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- Zwrotnica koła 4 -->
+    <joint name="front_right_steering_joint">
+      <command_interface name="position">
+        <param name="min">-1.58</param>
+        <param name="max">1.58</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+  </ros2_control>
+
+  <!-- Integracja ros2_control z Gazebo -->
+  <gazebo>
+    <plugin
+      filename="libgz_ros2_control-system.so"
+      name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+
+      <parameters>
+        $(find mobile_lab_description)/config/ackermann_controller.yaml
+      </parameters>
+
+      <controller_manager_name>
+        controller_manager
+      </controller_manager_name>
+
+    </plugin>
+  </gazebo>
+
+  <!-- Kolor znaczników obrotu kół -->
+  <material name="jasny_znacznik_obrotu">
+    <color rgba="0.85 0.85 0.85 1.0"/>
+  </material>
+
+  <!-- Znaczniki obrotu kół -->
+  <xacro:macro name="wheel_marker" params="wheel y">
+    <link name="${wheel}_znacznik_obrotu_link">
+      <visual name="${wheel}_znacznik_obrotu">
+        <geometry>
+          <box size="0.004 0.0006 0.019"/>
+        </geometry>
+        <material name="jasny_znacznik_obrotu"/>
+      </visual>
+    </link>
+    <joint name="${wheel}_znacznik_obrotu_joint" type="fixed">
+      <parent link="${wheel}_wheel_link"/>
+      <child link="${wheel}_znacznik_obrotu_link"/>
+      <origin xyz="0 ${y} 0.0215" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel_marker wheel="front_left" y="0.0123"/>
+  <xacro:wheel_marker wheel="rear_left" y="0.0123"/>
+  <xacro:wheel_marker wheel="rear_right" y="-0.0123"/>
+  <xacro:wheel_marker wheel="front_right" y="-0.0123"/>
+</robot>

@@ -1,0 +1,288 @@
+<?xml version="1.0"?>
+<robot name="mobile_lab_skid_steer" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Wymiary w metrach, masy w kilogramach. Wysokości względem osi kół. -->
+  <xacro:property name="body_length" value="0.240"/>
+  <xacro:property name="body_width" value="0.264"/>
+  <xacro:property name="body_height" value="0.080"/>
+  <xacro:property name="body_mass" value="5.0"/>
+  <xacro:property name="wheel_radius" value="0.033"/>
+  <xacro:property name="wheel_width" value="0.024"/>
+  <xacro:property name="wheel_mass" value="0.4"/>
+  <xacro:property name="wheel_x_offset" value="0.080"/>
+  <xacro:property name="wheel_y_offset" value="0.144"/>
+  <xacro:property name="battery_radius" value="0.025"/>
+  <xacro:property name="battery_length" value="0.080"/>
+  <xacro:property name="height_from_axle" value="0.2217"/>
+  <xacro:property name="wheel_clearance" value="0.007"/>
+  <xacro:property name="base_plate_width" value="${2 * wheel_y_offset - wheel_width - 2 * wheel_clearance}"/>
+  <xacro:property name="hub_length" value="0.009"/>
+  <xacro:property name="plate_thickness" value="0.006"/>
+  <xacro:property name="lidar_housing_bottom_z" value="${height_from_axle - 0.032}"/>
+  <xacro:property name="upper_plate_bottom_z" value="${lidar_housing_bottom_z - plate_thickness}"/>
+  <xacro:property name="middle_plate_z" value="${(upper_plate_bottom_z + plate_thickness) / 2}"/>
+  <xacro:property name="post_height" value="${(upper_plate_bottom_z - 2 * plate_thickness) / 2}"/>
+
+  <material name="wheel_black"><color rgba="0.03 0.03 0.03 1.0"/></material>
+  <material name="battery_green"><color rgba="0.05 0.65 0.15 1.0"/></material>
+  <material name="grafit_plyt_s2"><color rgba="0.18 0.20 0.22 1"/></material>
+  <material name="srebro_s2"><color rgba="0.64 0.64 0.64 1"/></material>
+  <material name="jasny_znacznik_obrotu"><color rgba="0.85 0.85 0.85 1.0"/></material>
+
+  <link name="base_footprint"/>
+
+  <!-- Kolizja uwzględnia luz przy kołach -->
+  <link name="base_link">
+    <collision>
+      <origin xyz="0 0 ${body_height / 2}"/>
+      <geometry><box size="${body_length} ${base_plate_width} ${body_height}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 ${body_height / 2}"/>
+      <mass value="${body_mass}"/>
+      <inertia
+        ixx="${body_mass * (body_width * body_width + body_height * body_height) / 12.0}"
+        ixy="0"
+        ixz="0"
+        iyy="${body_mass * (body_length * body_length + body_height * body_height) / 12.0}"
+        iyz="0"
+        izz="${body_mass * (body_length * body_length + body_width * body_width) / 12.0}"/>
+    </inertial>
+  </link>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}"/>
+  </joint>
+
+  <!-- Elementy wizualne  -->
+  <xacro:macro name="visual_component" params="name x y z material *geometry">
+    <link name="${name}_link">
+      <visual>
+        <geometry><xacro:insert_block name="geometry"/></geometry>
+        <material name="${material}"/>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="${x} ${y} ${z}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:visual_component name="dolna_plyta_s2" x="0" y="0" z="${plate_thickness / 2}" material="grafit_plyt_s2">
+    <mesh filename="file://$(find mobile_lab_description)/meshes/s5/plyta_obrys.stl"
+        scale="${body_length} ${base_plate_width} ${plate_thickness}"/>
+  </xacro:visual_component>
+
+  <xacro:visual_component name="srodkowa_plyta_s2" x="0" y="0" z="${middle_plate_z}" material="grafit_plyt_s2">
+    <mesh filename="file://$(find mobile_lab_description)/meshes/s5/plyta_gorna_obrys.stl"
+        scale="${body_length} ${0.54 * body_width} ${plate_thickness}"/>
+  </xacro:visual_component>
+
+  <xacro:visual_component name="polka_lidaru_s2" x="0" y="0"
+      z="${upper_plate_bottom_z + plate_thickness / 2}" material="grafit_plyt_s2">
+    <mesh filename="file://$(find mobile_lab_description)/meshes/s5/plyta_gorna_obrys.stl"
+        scale="${body_length} ${0.54 * body_width} ${plate_thickness}"/>
+  </xacro:visual_component>
+
+  <!-- Dolne i górne kolumny -->
+  <xacro:macro name="post_pair" params="index x y">
+    <xacro:visual_component name="slupek_s2_${index}" x="${0.055 if x > 0 else -0.055}" y="${0.060 if y > 0 else -0.060}"
+      z="${plate_thickness + post_height / 2}"
+      material="srebro_s2">
+      <cylinder radius="0.006" length="${post_height}"/>
+    </xacro:visual_component>
+    <xacro:visual_component name="wspornik_gory_s2_${index}" x="${x}" y="${y}"
+        z="${upper_plate_bottom_z - post_height / 2}" material="srebro_s2">
+      <cylinder radius="0.006" length="${post_height}"/>
+    </xacro:visual_component>
+  </xacro:macro>
+
+  <xacro:post_pair index="1" x="${0.42 * body_length}" y="${0.20 * body_width}"/>
+  <xacro:post_pair index="2" x="${-0.42 * body_length}" y="${0.20 * body_width}"/>
+  <xacro:post_pair index="3" x="${-0.42 * body_length}" y="${-0.20 * body_width}"/>
+  <xacro:post_pair index="4" x="${0.42 * body_length}" y="${-0.20 * body_width}"/>
+
+  <!-- Obudowa LiDAR -->
+  <link name="biala_podstawka_lidaru_s2_link">
+    <visual>
+      <origin rpy="0 0 ${pi}"/>
+      <geometry><mesh filename="file://$(find mobile_lab_description)/meshes/s5/podstawka_lidaru.stl"/></geometry>
+      <material name="srebro_s2"/>
+    </visual>
+  </link>
+  <joint name="biala_podstawka_lidaru_s2_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="biala_podstawka_lidaru_s2_link"/>
+    <origin xyz="0 0 ${lidar_housing_bottom_z}"/>
+  </joint>
+  <xacro:visual_component name="korpus_lidaru_s2" x="0" y="0" z="${lidar_housing_bottom_z + 0.013}" material="srebro_s2">
+    <cylinder radius="0.034" length="0.026"/>
+  </xacro:visual_component>
+  <xacro:visual_component name="pokrywa_lidaru_s2" x="0" y="0" z="${height_from_axle - 0.003}" material="grafit_plyt_s2">
+    <cylinder radius="0.027" length="0.006"/>
+  </xacro:visual_component>
+
+  <link name="battery_link">
+    <visual>
+      <origin rpy="0 ${pi / 2} 0"/>
+      <geometry><cylinder radius="${battery_radius}" length="${battery_length}"/></geometry>
+      <material name="battery_green"/>
+    </visual>
+  </link>
+  <joint name="battery_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="battery_link"/>
+    <origin xyz="${-0.25 * body_length} 0 ${plate_thickness + battery_radius}"/>
+  </joint>
+
+  <xacro:macro name="drive_wheel" params="name x y">
+    <xacro:property name="side_sign" value="${1 if y > 0 else -1}"/>
+    <link name="${name}_wheel_link">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia
+          ixx="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12.0}"
+          ixy="0"
+          ixz="0"
+          iyy="${wheel_mass * wheel_radius * wheel_radius / 2.0}"
+          iyz="0"
+          izz="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12.0}"/>
+      </inertial>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="${x} ${y} 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.05" friction="0.0"/>
+    </joint>
+    <link name="${name}_piasta_s2_link">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="0.012" length="${hub_length}"/></geometry>
+        <material name="srebro_s2"/>
+      </visual>
+    </link>
+    <joint name="${name}_piasta_s2_joint" type="fixed">
+      <parent link="${name}_wheel_link"/>
+      <child link="${name}_piasta_s2_link"/>
+      <origin xyz="0 ${-side_sign * (wheel_width / 2 + 0.0025)} 0"/>
+    </joint>
+    <link name="${name}_znacznik_obrotu_link">
+      <visual name="${name}_znacznik_obrotu">
+        <geometry><box size="0.004 0.0006 0.019"/></geometry>
+        <material name="jasny_znacznik_obrotu"/>
+      </visual>
+    </link>
+    <joint name="${name}_znacznik_obrotu_joint" type="fixed">
+      <parent link="${name}_wheel_link"/>
+      <child link="${name}_znacznik_obrotu_link"/>
+      <origin xyz="0 ${side_sign * (wheel_width / 2 + 0.0003)} 0.0215"/>
+    </joint>
+    <gazebo reference="${name}_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>0.2</mu2>
+      <fdir1>1 0 0</fdir1>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- Kolejność napędów zgodna z wektorem velocity. -->
+  <xacro:drive_wheel name="front_left" x="${wheel_x_offset}" y="${wheel_y_offset}"/>
+  <xacro:drive_wheel name="rear_left" x="${-wheel_x_offset}" y="${wheel_y_offset}"/>
+  <xacro:drive_wheel name="rear_right" x="${-wheel_x_offset}" y="${-wheel_y_offset}"/>
+  <xacro:drive_wheel name="front_right" x="${wheel_x_offset}" y="${-wheel_y_offset}"/>
+
+  <xacro:macro name="wheel_interface" params="name">
+    <joint name="${name}_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-20.0</param>
+        <param name="max">20.0</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="SkidSteerGazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <xacro:wheel_interface name="front_left"/>
+    <xacro:wheel_interface name="rear_left"/>
+    <xacro:wheel_interface name="rear_right"/>
+    <xacro:wheel_interface name="front_right"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find mobile_lab_description)/config/skid_steer_controller.yaml</parameters>
+      <controller_manager_name>controller_manager</controller_manager_name>
+    </plugin>
+  </gazebo>
+
+  <!-- Rzeczywista pozycja robota obliczana przez Gazebo -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <dimensions>2</dimensions>
+    </plugin>
+  </gazebo>
+
+
+  <!-- Układ współrzędnych skanera laserowego -->
+  <link name="lidar_link"/>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 ${height_from_axle - 0.020}"/>
+  </joint>
+
+  <!-- Skaner laserowy -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar_sensor" type="gpu_lidar">
+      <pose>0 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <topic>scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.10</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+</robot>

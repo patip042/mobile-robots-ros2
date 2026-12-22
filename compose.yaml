@@ -1,0 +1,8 @@
+services:
+  ros2:
+    image: ghcr.io/patip042/mobile-lab-ros2:v1.1
+    shm_size: "2g"
+    ports:
+      - "127.0.0.1:6082:80"
+    volumes:
+      - ./notebooks:/opt/mobile_lab_ws/notebooks

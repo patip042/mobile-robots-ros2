@@ -1,0 +1,12 @@
+/build/
+/install/
+/log/
+/results/
+**/__pycache__/
+*.pyc
+*.backup
+**/build/
+**/install/
+**/log/
+**/.ipynb_checkpoints/
+*.before_remove_upper_deck
